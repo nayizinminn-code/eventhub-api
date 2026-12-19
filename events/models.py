@@ -14,6 +14,18 @@ class Category(models.Model):
         return self.name
 
 
+class EventManager(models.Manager):
+    def active_with_details(self):
+        """All active events, with category, organizer and attendees
+        loaded in 2 queries instead of 1 + 3N."""
+        return (
+            self.get_queryset()
+            .filter(is_active=True)
+            .select_related('category', 'organizer')
+            .prefetch_related('attendees')
+        )
+
+
 class Event(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -34,6 +46,8 @@ class Event(models.Model):
     event_date = models.DateTimeField()
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = EventManager()
 
     class Meta:
         ordering = ['event_date']
